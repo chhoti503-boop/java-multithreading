@@ -1,0 +1,89 @@
+import java.util.*;
+import java.util.concurrent.*;
+
+class Card {
+    private String symbol;
+    private String value;
+
+    public Card(String symbol, String value) {
+        this.symbol = symbol;
+        this.value = value;
+    }
+
+    public String getSymbol() {
+        return symbol;
+    }
+
+    @Override
+    public String toString() {
+        return symbol + " - " + value;
+    }
+}
+
+class DeckBuilder implements Runnable {
+    private String suit;
+    private List<Card> deck;
+    private static final String[] VALUES = {
+        "Ace","2","3","4","5","6","7","8","9","10","Jack","Queen","King"
+    };
+
+    public DeckBuilder(String suit, List<Card> deck) {
+        this.suit = suit;
+        this.deck = deck;
+    }
+
+    @Override
+    public void run() {
+        for (String value : VALUES) {
+            synchronized(deck) {
+                deck.add(new Card(suit, value));
+            }
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Card> deck = new ArrayList<>();
+        String[] suits = {"Spades", "Hearts", "Clubs", "Diamonds"};
+        List<Thread> threads = new ArrayList<>();
+
+        // Create and start threads for each suit
+        for (String suit : suits) {
+            Thread t = new Thread(new DeckBuilder(suit, deck));
+            threads.add(t);
+            t.start();
+        }
+
+        // Wait for all threads to finish
+        for (Thread t : threads) {
+            try {
+                t.join();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+
+        // Read user input
+        Scanner sc = new Scanner(System.in);
+        String inputSymbol = sc.nextLine().trim();
+        if (inputSymbol.isEmpty()) {
+            System.out.println("Invalid symbol entered.");
+            return;
+        }
+
+        String formattedInput = inputSymbol.substring(0,1).toUpperCase() + inputSymbol.substring(1).toLowerCase();
+
+        if (!Arrays.asList(suits).contains(formattedInput)) {
+            System.out.println("Invalid symbol entered.");
+            return;
+        }
+
+        // Print all cards matching the symbol, each on a separate line
+        for (Card c : deck) {
+            if (c.getSymbol().equalsIgnoreCase(formattedInput)) {
+                System.out.println(c);
+            }
+        }
+    }
+}
